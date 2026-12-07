@@ -365,6 +365,37 @@ luv-wasm: wasm-toolchain libuv-wasm lua-wasm
 wasm-clean:
 	$(RM) -r $(WASM_BUILD) $(WASM_DEPS_BUILD) $(TOOLCHAIN_DIR)/libuv-wasi.tar.gz
 
+# Size-optimized SAB WASI binary for embedded headless RPC use.
+wasm-opt: binaryen-toolchain
+	@if [ ! -f "$(WASM_BUILD)/bin/nvim" ]; then \
+	  echo "Missing $(WASM_BUILD)/bin/nvim; run 'make wasm' first" >&2; \
+	  exit 1; \
+	fi
+	$(BINARYEN_WASM_OPT) -Oz \
+	  --enable-exception-handling --enable-bulk-memory --enable-sign-ext \
+	  --enable-mutable-globals --enable-nontrapping-float-to-int \
+	  --strip-debug --strip-producers \
+	  $(WASM_BUILD)/bin/nvim -o $(WASM_BUILD)/bin/nvim-opt.wasm
+
+# Minimal headless runtime archive (Lua stdlib + markdown ftplugin/indent + matchit).
+runtime-min:
+	@tmpdir=$$(mktemp -d); \
+	  mkdir -p "$$tmpdir/runtime/ftplugin" "$$tmpdir/runtime/indent" "$$tmpdir/runtime/plugin"; \
+	  cp -a "$(NEOVIM_DIR)/runtime/lua" "$$tmpdir/runtime/"; \
+	  rm -rf "$$tmpdir/runtime/lua/vim/lsp" "$$tmpdir/runtime/lua/vim/lsp.lua" \
+	         "$$tmpdir/runtime/lua/tohtml.lua" "$$tmpdir/runtime/lua/man.lua" \
+	         "$$tmpdir/runtime/lua/editorconfig.lua"; \
+	  for f in filetype.lua ftplugin.vim indent.vim; do \
+	    [ -f "$(NEOVIM_DIR)/runtime/$$f" ] && cp "$(NEOVIM_DIR)/runtime/$$f" "$$tmpdir/runtime/"; \
+	  done; \
+	  [ -f "$(NEOVIM_DIR)/runtime/ftplugin/markdown.vim" ] && cp "$(NEOVIM_DIR)/runtime/ftplugin/markdown.vim" "$$tmpdir/runtime/ftplugin/"; \
+	  [ -f "$(NEOVIM_DIR)/runtime/indent/markdown.vim" ] && cp "$(NEOVIM_DIR)/runtime/indent/markdown.vim" "$$tmpdir/runtime/indent/"; \
+	  [ -f "$(NEOVIM_DIR)/runtime/plugin/matchit.vim" ] && cp "$(NEOVIM_DIR)/runtime/plugin/matchit.vim" "$$tmpdir/runtime/plugin/"; \
+	  [ -d "$(WASM_BUILD)/usr" ] && cp -a "$(WASM_BUILD)/usr" "$$tmpdir/"; \
+	  [ -f "$(WASM_BUILD)/nvim_version.lua" ] && cp "$(WASM_BUILD)/nvim_version.lua" "$$tmpdir/"; \
+	  tar -czf "$(WASM_BUILD)/bin/nvim-runtime-min.tar.gz" -C "$$tmpdir" .; \
+	  rm -rf "$$tmpdir"
+
 libuv-patched: $(LIBUV_PATCHED_TAR)
 
 $(LIBUV_PATCHED_TAR): $(PATCH_DIR)/libuv-wasi.patch
