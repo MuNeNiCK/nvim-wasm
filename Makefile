@@ -374,7 +374,7 @@ wasm-opt: binaryen-toolchain
 	$(BINARYEN_WASM_OPT) -Oz \
 	  --enable-exception-handling --enable-bulk-memory --enable-sign-ext \
 	  --enable-mutable-globals --enable-nontrapping-float-to-int \
-	  --strip-debug --strip-producers \
+	  --emit-exnref --strip-debug --strip-producers \
 	  $(WASM_BUILD)/bin/nvim -o $(WASM_BUILD)/bin/nvim-opt.wasm
 
 # Minimal headless runtime archive (Lua stdlib + markdown ftplugin/indent + matchit).
