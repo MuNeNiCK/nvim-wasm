@@ -81,7 +81,6 @@ function(_nvim_wasm_disable_pty)
       "${_deps_libdir}/liblpeg.a"
       "${_deps_libdir}/libtree-sitter.a"
       "${_deps_libdir}/libutf8proc.a"
-      "${_deps_libdir}/libunibilium.a"
       "${_deps_libdir}/liblua.a"
       "${_deps_libdir}/libuv.a")
 

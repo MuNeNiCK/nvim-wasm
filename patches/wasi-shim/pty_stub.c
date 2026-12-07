@@ -46,6 +46,16 @@ void pty_proc_close_master(PtyProc *ptyproc)
   (void)ptyproc;
 }
 
+void pty_proc_resume(PtyProc *ptyproc)
+{
+  (void)ptyproc;
+}
+
+void pty_proc_flush_master(PtyProc *ptyproc)
+{
+  (void)ptyproc;
+}
+
 void pty_proc_teardown(Loop *loop)
 {
   (void)loop;

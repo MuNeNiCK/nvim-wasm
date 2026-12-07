@@ -55,5 +55,5 @@ The build scripts, patches, WASI shims, and demo code in this repository are lic
 
 Third-party components keep their own licenses:
 - [`neovim/`](https://github.com/neovim/neovim) (git submodule): Apache-2.0, with some parts under the Vim license. See [`neovim/LICENSE.txt`](https://github.com/neovim/neovim/blob/master/LICENSE.txt).
-- Prebuilt files in `examples/` (`nvim.wasm`, `nvim-asyncify.wasm`, `nvim-runtime.tar.gz`) are built from Neovim and the dependencies it bundles (libuv, luv, Lua 5.1, LPeg, utf8proc, unibilium, tree-sitter and its parsers, and others). Each component is under its own license.
+- Prebuilt files in `examples/` (`nvim.wasm`, `nvim-asyncify.wasm`, `nvim-runtime.tar.gz`) are built from Neovim and the dependencies it bundles (libuv, luv, Lua 5.1, LPeg, utf8proc, tree-sitter and its parsers, and others). Each component is under its own license.
 - The demos load browser libraries such as browser_wasi_shim, fflate, Monaco Editor, and ghostty-web from CDNs at runtime. Those libraries are not included in this repository.

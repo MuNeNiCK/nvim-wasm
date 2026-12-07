@@ -25,6 +25,7 @@ WASI_SDK_TAG := wasi-sdk-$(basename $(WASI_SDK_VER))
 WASI_SDK_TAR := wasi-sdk-$(WASI_SDK_VER)-$(WASI_SDK_ARCH)-$(WASI_SDK_OS).tar.gz
 WASI_SDK_URL ?= https://github.com/WebAssembly/wasi-sdk/releases/download/$(WASI_SDK_TAG)/$(WASI_SDK_TAR)
 WASI_SDK_ROOT := $(TOOLCHAIN_DIR)/wasi-sdk-$(WASI_SDK_VER)-$(WASI_SDK_ARCH)-$(WASI_SDK_OS)
+export WASI_SDK_ROOT
 
 CMAKE_BUILD_JOBS ?= 1
 # Parallelism for deps build (pin to 1 to save memory); override via env
@@ -127,9 +128,11 @@ LUA_SRC_DIR := $(WASM_DEPS_BUILD)/src/lua
 
 .PHONY: wasm wasm-configure wasm-deps wasm-toolchain wasm-build-tools binaryen-toolchain wasm-clean libuv-patched wasm-libs libuv-wasm lua-wasm luv-wasm host-lua host-lua-configure wasm-jspi wasm-asyncify demo-asyncify
 
-HOST_LUA_PRG ?= $(HOST_LUA_PRG_DEFAULT)
+HOST_LUA_PRG ?= $(shell if [ -x "$(HOST_LUA_PRG_DEFAULT)" ]; then echo "$(HOST_LUA_PRG_DEFAULT)"; else command -v lua5.1 || command -v luajit || echo "$(HOST_LUA_PRG_DEFAULT)"; fi)
 HOST_LUAC ?= $(HOST_LUAC_DEFAULT)
 HOST_NLUA0 ?= $(HOST_NLUA0_DEFAULT)
+export HOST_LUA_PRG
+export HOST_NLUA0
 HOST_LUA_GEN_WRAPPER ?= $(PWD)/scripts/build/host_lua_gen.lua
 
 host-lua:
@@ -139,8 +142,12 @@ host-lua:
 	  set -e; \
 	  $(MAKE) host-lua-configure; \
 	  $(CMAKE) --build $(HOST_BUILD_DIR) --target nlua0 -- -j$(CMAKE_BUILD_JOBS); \
-	  if [ -f "$(HOST_BUILD_DIR)/libnlua0.so" ]; then \
+	  if [ -f "$(HOST_BUILD_DIR)/lib/libnlua0.so" ]; then \
+	    cp "$(HOST_BUILD_DIR)/lib/libnlua0.so" "$(HOST_NLUA0_DEFAULT)"; \
+	  elif [ -f "$(HOST_BUILD_DIR)/libnlua0.so" ]; then \
 	    cp "$(HOST_BUILD_DIR)/libnlua0.so" "$(HOST_NLUA0_DEFAULT)"; \
+	  elif [ -f "$(HOST_BUILD_DIR)/lib/libnlua0.dylib" ]; then \
+	    cp "$(HOST_BUILD_DIR)/lib/libnlua0.dylib" "$(HOST_NLUA0_DEFAULT)"; \
 	  elif [ -f "$(HOST_BUILD_DIR)/libnlua0.dylib" ]; then \
 	    cp "$(HOST_BUILD_DIR)/libnlua0.dylib" "$(HOST_NLUA0_DEFAULT)"; \
 	  elif [ -f "$(HOST_BUILD_DIR)/nlua0.dll" ]; then \
@@ -156,7 +163,7 @@ host-lua-configure: wasm-build-tools
 		-DUSE_BUNDLED_LUV=ON -DUSE_BUNDLED_LIBUV=ON \
 		-DUSE_BUNDLED_MSGPACK=ON -DUSE_BUNDLED_LIBTERMKEY=ON \
 		-DUSE_BUNDLED_LIBVTERM=ON -DUSE_BUNDLED_TS=ON -DUSE_BUNDLED_TREESITTER=ON \
-		-DUSE_BUNDLED_UNIBILIUM=ON -DENABLE_WASMTIME=OFF -DENABLE_LTO=OFF
+		-DUSE_BUNDLED_UNIBILIUM=OFF -DENABLE_UNIBILIUM=OFF -DENABLE_WASMTIME=OFF -DENABLE_LTO=OFF
 
 wasm-configure: host-lua
 
@@ -201,8 +208,6 @@ wasm-configure: wasm-deps
 		-DUTF8PROC_INCLUDE_DIR=$(WASM_INCLUDE_DIR) \
 		-DTREESITTER_LIBRARY=$(WASM_LIB_DIR)/libtree-sitter.a \
 		-DTREESITTER_INCLUDE_DIR=$(WASM_INCLUDE_DIR) \
-		-DUNIBILIUM_LIBRARY=$(WASM_LIB_DIR)/libunibilium.a \
-		-DUNIBILIUM_INCLUDE_DIR=$(WASM_INCLUDE_DIR) \
 		-DLUA_LIBRARY=$(WASM_LIB_DIR)/liblua.a \
 		-DLUA_INCLUDE_DIR=$(WASM_INCLUDE_DIR) \
 		-DLUA_PRG=$(HOST_LUA_PRG) \
@@ -220,7 +225,8 @@ wasm-configure: wasm-deps
 		-DUSE_BUNDLED_LUA=ON -DUSE_BUNDLED_LUV=OFF -DUSE_BUNDLED_LIBUV=OFF \
 		-DUSE_BUNDLED_MSGPACK=ON -DUSE_BUNDLED_LIBTERMKEY=ON \
 		-DUSE_BUNDLED_LIBVTERM=ON -DUSE_BUNDLED_TS=ON \
-		-DUSE_BUNDLED_TREESITTER=ON -DUSE_BUNDLED_UNIBILIUM=ON \
+		-DUSE_BUNDLED_TREESITTER=ON -DUSE_BUNDLED_UNIBILIUM=OFF -DENABLE_UNIBILIUM=OFF \
+		-DCOMPILE_LUA=OFF \
 		-DENABLE_JEMALLOC=OFF -DENABLE_WASMTIME=OFF \
 		-DENABLE_LTO=OFF \
 		-DDEPS_BUILD_DIR=$(WASM_DEPS_BUILD) \
@@ -240,7 +246,7 @@ wasm-deps: wasm-toolchain wasm-build-tools wasm-libs
 		-DCMAKE_SYSROOT=$(WASI_SDK_ROOT)/share/wasi-sysroot \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_PREFIX_PATH=$(WASM_DEPS_PREFIX) \
-		-DUSE_BUNDLED_LUAJIT=OFF -DPREFER_LUA=ON -DUSE_BUNDLED_LUA=OFF -DUSE_BUNDLED_LIBUV=OFF -DUSE_BUNDLED_LUV=OFF \
+		-DUSE_BUNDLED_LUAJIT=OFF -DPREFER_LUA=ON -DUSE_BUNDLED_LUA=OFF -DUSE_BUNDLED_LIBUV=OFF -DUSE_BUNDLED_LUV=OFF -DUSE_BUNDLED_UNIBILIUM=OFF \
 		-DLUA_LIBRARY=$(WASM_LIB_DIR)/liblua.a \
 		-DLUA_INCLUDE_DIR=$(WASM_INCLUDE_DIR) \
 		-DLUV_LIBRARY=$(WASM_LIB_DIR)/libluv.a \
@@ -377,10 +383,10 @@ wasm-opt: binaryen-toolchain
 	  --emit-exnref --strip-debug --strip-producers \
 	  $(WASM_BUILD)/bin/nvim -o $(WASM_BUILD)/bin/nvim-opt.wasm
 
-# Minimal headless runtime archive (Lua stdlib + markdown ftplugin/indent + matchit).
+# Minimal headless runtime archive (Lua stdlib + clipboard provider + markdown ftplugin/indent + matchit).
 runtime-min:
 	@tmpdir=$$(mktemp -d); \
-	  mkdir -p "$$tmpdir/runtime/ftplugin" "$$tmpdir/runtime/indent" "$$tmpdir/runtime/plugin"; \
+	  mkdir -p "$$tmpdir/runtime/autoload/provider" "$$tmpdir/runtime/ftplugin" "$$tmpdir/runtime/indent" "$$tmpdir/runtime/plugin"; \
 	  cp -a "$(NEOVIM_DIR)/runtime/lua" "$$tmpdir/runtime/"; \
 	  rm -rf "$$tmpdir/runtime/lua/vim/lsp" "$$tmpdir/runtime/lua/vim/lsp.lua" \
 	         "$$tmpdir/runtime/lua/tohtml.lua" "$$tmpdir/runtime/lua/man.lua" \
@@ -388,6 +394,7 @@ runtime-min:
 	  for f in filetype.lua ftplugin.vim indent.vim; do \
 	    [ -f "$(NEOVIM_DIR)/runtime/$$f" ] && cp "$(NEOVIM_DIR)/runtime/$$f" "$$tmpdir/runtime/"; \
 	  done; \
+	  [ -f "$(NEOVIM_DIR)/runtime/autoload/provider/clipboard.vim" ] && cp "$(NEOVIM_DIR)/runtime/autoload/provider/clipboard.vim" "$$tmpdir/runtime/autoload/provider/"; \
 	  [ -f "$(NEOVIM_DIR)/runtime/ftplugin/markdown.vim" ] && cp "$(NEOVIM_DIR)/runtime/ftplugin/markdown.vim" "$$tmpdir/runtime/ftplugin/"; \
 	  [ -f "$(NEOVIM_DIR)/runtime/indent/markdown.vim" ] && cp "$(NEOVIM_DIR)/runtime/indent/markdown.vim" "$$tmpdir/runtime/indent/"; \
 	  [ -f "$(NEOVIM_DIR)/runtime/plugin/matchit.vim" ] && cp "$(NEOVIM_DIR)/runtime/plugin/matchit.vim" "$$tmpdir/runtime/plugin/"; \

@@ -134,4 +134,11 @@ static inline int nvim_wasi_fcntl(int fd, int cmd, ...)
 #define dup3(oldfd, newfd, flags) nvim_wasi_dup3((oldfd), (newfd), (flags))
 #define fcntl(fd, cmd, ...) nvim_wasi_fcntl((fd), (cmd), ##__VA_ARGS__)
 
+static inline int nvim_wasi_tcdrain(int fd)
+{
+  (void)fd;
+  return 0;
+}
+#define tcdrain(fd) nvim_wasi_tcdrain(fd)
+
 #endif  // __wasi__
